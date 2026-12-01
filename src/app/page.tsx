@@ -166,7 +166,6 @@ const STEPS = [
   { n: "03", title: "Download and flip", body: "Grab full compositions and their stems, pre-cleared for your releases." },
 ];
 
-const LITE_PERKS = ["One hand-picked pack a month", "Full stems on every track", "Pre-cleared, royalty-free", `Upgrade anytime, only ${LITE.extra} more`];
 const PERKS = ["A new pack every week", "Full stems on every release", "Pre-cleared. No clearance needed, ever.", "Cancel anytime"];
 
 // ============================================
@@ -506,7 +505,7 @@ export default async function HomePage() {
           <SectionHead
             pill="Membership"
             title={isLoggedIn && hasUsedTrial ? "Come back to the club" : "Start for $0.99"}
-            body="Every pack in the catalog, or one hand-picked pack a month with Lite."
+            body="One membership, full access to every pack in the catalog."
             align="center"
             className="mb-12"
           />
@@ -519,29 +518,8 @@ export default async function HomePage() {
               </Link>
             </GlassBox>
           ) : (
-            <div className="mx-auto grid max-w-6xl gap-4 md:grid-cols-3">
-              <GlassBox plain className="order-last flex flex-col rounded-[28px] p-8 md:order-first">
-                <p className="ssc-label">Lite · monthly</p>
-                <p className="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                  <span className="ssc-display text-[clamp(2.6rem,13vw,3.4rem)]">{LITE.price}</span>
-                  <span className="text-white/55">a month</span>
-                </p>
-                <p className="mt-1 text-[14px] text-white/55">One pack a month. Cancel anytime.</p>
-                <ul className="mt-6 flex-1 space-y-2.5">
-                  {LITE_PERKS.map((perk) => (
-                    <li key={perk} className="flex items-center gap-3 text-[15px] text-white/75">
-                      <span className="h-1.5 w-1.5 rounded-full bg-white" />
-                      {perk}
-                    </li>
-                  ))}
-                </ul>
-                <Link
-                  href={isLoggedIn ? "/checkout?plan=lite" : `/signup?redirect=${encodeURIComponent("/checkout?plan=lite")}`}
-                  className="ssc-btn ssc-btn--ghost mt-8 w-full"
-                >
-                  Start Lite
-                </Link>
-              </GlassBox>
+            <>
+            <div className="mx-auto grid max-w-4xl gap-4 md:grid-cols-2">
               <GlassBox glow={latest ? glowOf(latest) : undefined} className="ssc-breathe flex flex-col rounded-[28px] p-8">
                 <p className="ssc-label">Monthly</p>
                 {isLoggedIn && hasUsedTrial ? (
@@ -593,6 +571,17 @@ export default async function HomePage() {
                 </SubscribeCTA>
               </GlassBox>
             </div>
+            <Link
+              href={isLoggedIn ? "/checkout?plan=lite" : `/signup?redirect=${encodeURIComponent("/checkout?plan=lite")}`}
+              className="group mx-auto mt-4 flex max-w-4xl flex-col gap-1 rounded-[20px] border border-white/10 px-6 py-4 text-[14px] transition-colors hover:border-white/25 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+            >
+              <span className="text-white/60">
+                <span className="block lg:inline">Only need one pack a month?</span>{" "}
+                <span className="text-white/85">Lite is {LITE.price} a month</span>, one hand-picked pack with full stems.
+              </span>
+              <span className="shrink-0 font-medium text-white/85 underline-offset-4 group-hover:underline">Start Lite →</span>
+            </Link>
+            </>
           )}
           {!hasSubscription && (
             <p className="mx-auto mt-8 max-w-md text-center text-[14px] text-white/55">
