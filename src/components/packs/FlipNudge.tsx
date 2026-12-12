@@ -4,16 +4,12 @@ import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 
 // FLIP on pack pages (owner, 12 Dec): a small, clear nudge by the tracks that opens a short modal about FLIP,
-// with Soul Sample Club's own $59 (flipplugin.com takes it from utm_campaign=flip-ssc; it rides FLIP's $59 pass,
-// which runs to Thu 31 Dec, 11:59pm New York). After that the button just says "Get FLIP".
-const FLIP_URL = "https://www.flipplugin.com/?utm_source=ssc&utm_medium=site&utm_campaign=flip-ssc";
-const DEAL_END = Date.parse("2027-01-01T05:00:00Z");
+// sending people to FLIP's own Soul Sample Club page (flipplugin.com/ssc): $59 instead of $89, said as "limited time"
+// with no end date. FLIP switches it off on its side (SSC.on in flip/site/mockup/api/_lib.js).
+const FLIP_URL = "https://www.flipplugin.com/ssc?utm_source=ssc&utm_medium=site&utm_campaign=flip-ssc";
 
 export function FlipNudge() {
   const [open, setOpen] = useState(false);
-  const [deal, setDeal] = useState(true);
-
-  useEffect(() => setDeal(Date.now() < DEAL_END), []);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
@@ -65,13 +61,11 @@ export function FlipNudge() {
                 onClick={() => setOpen(false)}
                 className="ssc-btn ssc-btn--primary mt-6 w-full justify-center"
               >
-                {deal ? "Get FLIP for $59" : "Get FLIP"}
+                Get FLIP for $59
               </a>
-              {deal && (
-                <p className="mt-3 text-center text-[13px] text-white/55">
-                  Normally <s>$89</s>. Soul Sample Club price until 31 Dec.
-                </p>
-              )}
+              <p className="mt-3 text-center text-[13px] text-white/55">
+                Normally <s>$89</s>. Soul Sample Club price, for a limited time.
+              </p>
             </div>
           </div>
         </div>
