@@ -19,6 +19,7 @@ import { SubscribeCTA } from "@/components/ui/SubscribeCTA";
 import { ShareButtonsInline } from "@/components/social/ShareButtons";
 import { VoteBringBack } from "@/components/packs/VoteBringBack";
 import { DownloadAllButton } from "@/components/packs/DownloadAllButton";
+import { FlipNudge } from "@/components/packs/FlipNudge";
 import { Navbar } from "@/components/layout";
 import { getNotificationsForUser } from "@/lib/notifications";
 import { SITE_URL } from "@/lib/site";
@@ -492,9 +493,12 @@ export default async function PackDetailPage({
 
           {/* Tracks */}
           <section id="tracks" className="mt-14 scroll-mt-24">
-            <div className="mb-5 flex items-baseline gap-3">
-              <h2 className="ssc-display text-[clamp(1.4rem,2.6vw,2rem)]">Tracks</h2>
-              <span className="text-[13px] text-white/55">{isExpired ? "Preview only" : `${pack.samples.length} with previews`}</span>
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-baseline gap-3">
+                <h2 className="ssc-display text-[clamp(1.4rem,2.6vw,2rem)]">Tracks</h2>
+                <span className="text-[13px] text-white/55">{isExpired ? "Preview only" : `${pack.samples.length} with previews`}</span>
+              </div>
+              <FlipNudge />
             </div>
             <GlassBox plain className="rounded-[24px] p-2 sm:p-4">
               <SampleListWithModal
