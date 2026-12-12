@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Bebas_Neue, Unbounded } from "next/font/google";
+import { Inter, Bebas_Neue, Unbounded, Syne } from "next/font/google";
 import "./globals.css";
 import { Suspense } from "react";
 import { AudioProvider } from "@/contexts/AudioContext";
@@ -43,6 +43,13 @@ const unbounded = Unbounded({
   subsets: ["latin"],
   weight: ["700", "800"],
   variable: "--font-display",
+});
+
+// FLIP's wordmark face (the FLIP site uses Syne 800), only for the FLIP word on the pill, chips and card
+const syne = Syne({
+  subsets: ["latin"],
+  weight: "800",
+  variable: "--font-flip",
 });
 
 const siteUrl = SITE_URL;
@@ -99,7 +106,7 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="en" className={`${inter.variable} ${bebasNeue.variable} ${unbounded.variable}`}>
+    <html lang="en" className={`${inter.variable} ${bebasNeue.variable} ${unbounded.variable} ${syne.variable}`}>
       <body className="font-sans min-h-screen flex flex-col">
         {gaId && <GoogleAnalytics gaId={gaId} />}
         <MetaPixel hashedEmail={hashedEmail} />

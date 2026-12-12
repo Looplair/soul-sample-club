@@ -60,7 +60,7 @@ export function MemberCards({ className = "mt-8" }: { className?: string }) {
     <a href={FLIP_URL} target="_blank" rel="noopener" className="flip-card group flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl px-5 py-5 text-left md:col-span-2 sm:px-6">
       <div className="min-w-0">
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/85">From our partners<span className="hidden sm:inline"> · Soul Sample Club price</span></p>
-        <p className="ssc-display mt-1 text-[1.6rem] text-white">FLIP</p>
+        <p className="mt-0.5 text-[2rem] font-extrabold leading-none tracking-[-0.03em] text-white" style={{ fontFamily: "var(--font-flip), Syne, sans-serif" }}>FLIP</p>
         <p className="mt-1 text-[14px] text-white/90">Flip any composition a million ways. <b>$59</b> instead of $89, for a limited time.</p>
       </div>
       <span className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-[12px] font-extrabold uppercase tracking-[0.1em] text-black transition-transform group-hover:translate-x-0.5">
