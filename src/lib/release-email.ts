@@ -110,7 +110,7 @@ export const defaultSubject = (name: string) => `${name} | OUT NOW`;
 // ---------- what's been sent (so nothing goes out twice by accident) ----------
 const LOG_BUCKET = "samples";
 const LOG_PATH = "_admin/release-emails.json";
-export type SentLog = Record<string, { campaignId: string; sendAt: string | null; audiences: string[]; subject: string; at: string }[]>;
+export type SentLog = Record<string, { campaignId: string; sendAt: string | null; audiences: string[]; subject: string; at: string; test?: boolean }[]>;
 
 const db = () =>
   createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
@@ -139,8 +139,9 @@ export async function sendReleaseEmail(opts: {
   audienceIds: string[];
   subject: string;
   sendAt: string | null; // null = now
+  test?: boolean; // only "test" audiences: logged, but never blocks the real send
 }) {
-  const { pack, audienceIds, subject, sendAt } = opts;
+  const { pack, audienceIds, subject, sendAt, test } = opts;
   if (!pack.cover_image_url) throw new Error("This pack has no cover image yet.");
   if (!audienceIds.length) throw new Error("Pick at least one audience.");
 
@@ -211,7 +212,7 @@ export async function sendReleaseEmail(opts: {
   await k("/campaign-send-jobs", { method: "POST", body: { data: { type: "campaign-send-job", id: campaignId } } });
 
   const log = await readSentLog();
-  (log[pack.id] ||= []).push({ campaignId, sendAt, audiences: audienceIds, subject, at: new Date().toISOString() });
+  (log[pack.id] ||= []).push({ campaignId, sendAt, audiences: audienceIds, subject, at: new Date().toISOString(), ...(test ? { test: true } : {}) });
   await writeSentLog(log);
 
   return { campaignId, sendAt, klaviyo: `https://www.klaviyo.com/campaign/${campaignId}/reports` };

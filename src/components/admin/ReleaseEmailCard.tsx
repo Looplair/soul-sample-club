@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Loader2, Mail, Check, ExternalLink } from "lucide-react";
 
 interface Audience { id: string; name: string; kind: "segment" | "list" }
-interface Sent { campaignId: string; sendAt: string | null; audiences: string[]; subject: string; at: string }
+interface Sent { campaignId: string; sendAt: string | null; audiences: string[]; subject: string; at: string; test?: boolean }
 interface State {
   pack: { id: string; name: string; cover_image_url: string | null };
   status: "live" | "scheduled" | "draft";
@@ -85,22 +85,23 @@ export function ReleaseEmailCard({ packId }: { packId: string }) {
       return;
     }
     if (r.error) return setMsg({ ok: false, text: r.error });
-    setMsg({ ok: true, text: when === "now" ? "Sending now." : `Scheduled for ${fmt(r.sendAt)}.`, link: r.klaviyo });
-    setS({ ...s, sent: [...s.sent, { campaignId: r.campaignId, sendAt: r.sendAt, audiences: picked, subject, at: new Date().toISOString() }] });
+    setMsg({ ok: true, text: r.test ? "Test sent. Check your inbox. This doesn't count as the real send." : when === "now" ? "Sending now." : `Scheduled for ${fmt(r.sendAt)}.`, link: r.klaviyo });
+    if (!r.test) setS({ ...s, sent: [...s.sent, { campaignId: r.campaignId, sendAt: r.sendAt, audiences: picked, subject, at: new Date().toISOString() }] });
   };
 
   if (loadError) return <div className="card p-6 text-sm text-red-400">Release email: {loadError}</div>;
   if (!s) return <div className="card p-6 text-sm text-text-muted"><Loader2 className="mr-2 inline h-4 w-4 animate-spin" />Loading release email…</div>;
 
   const visible = showAll ? s.audiences : s.audiences.filter((a) => picked.includes(a.id) || !/flow|test|old|temp/i.test(a.name));
-  const last = s.sent[s.sent.length - 1];
+  const real = s.sent.filter((x) => !x.test);
+  const last = real[real.length - 1];
 
   return (
     <div className="card space-y-5 p-6">
       <div className="flex items-center gap-3">
         <Mail className="h-5 w-5 text-white" />
         <h2 className="text-lg font-semibold text-white">Release email</h2>
-        <span className="text-sm text-text-muted">Name, OUT NOW and the cover. Tapping the cover opens the pack.</span>
+        <span className="text-sm text-text-muted">Name, OUT NOW and the cover. Tapping the cover opens the pack. To test, send to a Klaviyo list with &quot;test&quot; in its name.</span>
       </div>
 
       {last && (

@@ -85,17 +85,25 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "The pack isn't live yet, so the link wouldn't work. Schedule it for go-live instead." }, { status: 400 });
   }
 
-  const already = (await readSentLog())[state.pack.id] || [];
-  if (already.length && !body.again) return NextResponse.json({ error: "already", sent: already }, { status: 409 });
+  const audienceIds: string[] = Array.isArray(body.audienceIds) ? body.audienceIds.filter((x: unknown) => typeof x === "string") : [];
+  // A send only to audiences with "test" in the name is a test: it never blocks the real one
+  let test = false;
+  try {
+    const all = await listAudiences();
+    test = audienceIds.length > 0 && audienceIds.every((id) => /test/i.test(all.find((a) => a.id === id)?.name || ""));
+  } catch {}
+  const already = ((await readSentLog())[state.pack.id] || []).filter((x) => !x.test);
+  if (!test && already.length && !body.again) return NextResponse.json({ error: "already", sent: already }, { status: 409 });
 
   try {
     const result = await sendReleaseEmail({
       pack: state.pack,
-      audienceIds: Array.isArray(body.audienceIds) ? body.audienceIds.filter((x: unknown) => typeof x === "string") : [],
+      audienceIds,
+      test,
       subject: String(body.subject || defaultSubject(state.pack.name)).slice(0, 150),
       sendAt,
     });
-    return NextResponse.json({ ok: true, ...result });
+    return NextResponse.json({ ok: true, test, ...result });
   } catch (e: any) {
     return NextResponse.json({ error: e.message || String(e) }, { status: 502 });
   }
