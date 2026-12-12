@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import type { FlaireCreditsState } from "@/lib/flaire/eligibility";
+import { FLIP_URL } from "@/components/flip/FlipModal";
 
 const COULDNT_REACH = "Couldn't reach Flaire. Try again in a minute.";
 const card = "ssc-glass ssc-glass--plain group relative flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl px-5 py-4 text-left transition-colors";
@@ -54,7 +55,21 @@ export function MemberCards({ className = "mt-8" }: { className?: string }) {
     </Link>
   );
 
-  if (!flaire) return <div className={className}>{vault}</div>;
+  // FLIP (owner, 12 Dec): its own full-width box under the others, in FLIP's gradient
+  const flip = (
+    <a href={FLIP_URL} target="_blank" rel="noopener" className="flip-card group flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl px-5 py-5 text-left md:col-span-2 sm:px-6">
+      <div className="min-w-0">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/85">From our partners<span className="hidden sm:inline"> · Soul Sample Club price</span></p>
+        <p className="ssc-display mt-1 text-[1.6rem] text-white">FLIP</p>
+        <p className="mt-1 text-[14px] text-white/90">Flip any composition a million ways. <b>$59</b> instead of $89, for a limited time.</p>
+      </div>
+      <span className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-[12px] font-extrabold uppercase tracking-[0.1em] text-black transition-transform group-hover:translate-x-0.5">
+        Get FLIP for $59 →
+      </span>
+    </a>
+  );
+
+  if (!flaire) return <div className={`${className} grid gap-3`}>{vault}{flip}</div>;
 
   const heading = (
     <div>
@@ -89,6 +104,7 @@ export function MemberCards({ className = "mt-8" }: { className?: string }) {
           )}
         </button>
       )}
+      {flip}
     </div>
   );
 }

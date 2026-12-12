@@ -16,6 +16,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { downloadFile } from "@/lib/sample-download";
 import { Download, Loader2, Lock, Archive, Heart, Play, Pause, Repeat, Minus, Plus } from "lucide-react";
+import { FlipChip } from "@/components/flip/FlipNudge";
 import { DownloadProgress } from "@/components/ui/DownloadProgress";
 import WaveSurfer from "wavesurfer.js";
 import { Button } from "@/components/ui";
@@ -1224,6 +1225,7 @@ export function SampleRowWithLoop({
             <Repeat className="w-3 h-3" />
             <span>LOOP</span>
           </button>
+          <FlipChip />
 
           {/* Bar Selector - only when looping */}
           {isLooping && hasBpm && (

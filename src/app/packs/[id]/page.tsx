@@ -19,7 +19,7 @@ import { SubscribeCTA } from "@/components/ui/SubscribeCTA";
 import { ShareButtonsInline } from "@/components/social/ShareButtons";
 import { VoteBringBack } from "@/components/packs/VoteBringBack";
 import { DownloadAllButton } from "@/components/packs/DownloadAllButton";
-import { FlipNudge } from "@/components/packs/FlipNudge";
+import { FlipNudge } from "@/components/flip/FlipNudge";
 import { Navbar } from "@/components/layout";
 import { getNotificationsForUser } from "@/lib/notifications";
 import { SITE_URL } from "@/lib/site";

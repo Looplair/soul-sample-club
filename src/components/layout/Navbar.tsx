@@ -22,6 +22,8 @@ import {
   Tag,
 } from "lucide-react";
 import { VaultButton } from "@/components/vault/VaultButton";
+import { FlipHeaderButton } from "@/components/flip/FlipNudge";
+import { FlipModal } from "@/components/flip/FlipModal";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
@@ -147,6 +149,7 @@ export function Navbar({ user, notifications = [], unreadCount = 0, latest, auto
 
         {/* Right side */}
         <div className="flex items-center gap-2">
+          <FlipHeaderButton />
           <VaultButton />
 
           {isLoggedIn ? (
@@ -287,6 +290,7 @@ export function Navbar({ user, notifications = [], unreadCount = 0, latest, auto
             </div>
           </div>
       )}
+      <FlipModal />
     </nav>
   );
 }

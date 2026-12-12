@@ -721,3 +721,78 @@ html[data-nav-hidden="1"] .ssc-under-nav {
 body:has(.ssc) {
   background: #000;
 }
+
+/* ---------- FLIP chrome (owner, 12 Dec): the FLIP pill, track chips and header icon shouldn't be easy to miss.
+   A brushed-chrome edge, a light that sweeps across every few seconds, and a slight colour split on the FLIP word. */
+.flip-chrome {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, rgba(28, 28, 30, 0.96), rgba(10, 10, 12, 0.96)) padding-box,
+    linear-gradient(115deg, #6d6d72 0%, #f4f4f6 22%, #8c8c92 38%, #ffffff 52%, #74747a 68%, #e6e6ea 84%, #5c5c61 100%) border-box;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 8px 28px -10px rgba(170, 190, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: box-shadow 0.25s, transform 0.25s;
+}
+.flip-chrome:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 12px 34px -10px rgba(170, 190, 255, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+/* the gleam: a soft white band that crosses the button, then rests */
+.flip-chrome::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.55) 47%, rgba(200, 220, 255, 0.35) 52%, transparent 62%);
+  transform: translateX(-120%);
+  animation: flip-gleam 4.8s ease-in-out infinite;
+}
+.flip-chrome > * { position: relative; z-index: 2; }
+@keyframes flip-gleam {
+  0%, 62% { transform: translateX(-120%); }
+  86%, 100% { transform: translateX(120%); }
+}
+/* the FLIP word: chrome fill with a faint red/blue split, like a lens */
+.flip-word {
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  background: linear-gradient(180deg, #ffffff 0%, #d9dbe2 45%, #9a9ca6 55%, #f2f3f7 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(-0.8px 0 0 rgba(255, 70, 110, 0.55)) drop-shadow(0.8px 0 0 rgba(70, 170, 255, 0.55));
+}
+@media (prefers-reduced-motion: reduce) {
+  .flip-chrome::after { animation: none; display: none; }
+  .flip-chrome:hover { transform: none; }
+}
+/* the FLIP card under Drum Vault and Flaire (owner, 12 Dec): its own box in FLIP's gradient so it doesn't read as more black */
+.flip-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.28)),
+    linear-gradient(100deg, #5b78ff 0%, #9a62ff 36%, #f0679f 70%, #ff9a5c 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 18px 50px -20px rgba(154, 98, 255, 0.6);
+  transition: transform 0.25s, box-shadow 0.25s;
+}
+.flip-card:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 24px 60px -20px rgba(240, 103, 159, 0.7); }
+.flip-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.4) 48%, rgba(255, 255, 255, 0.15) 53%, transparent 62%);
+  transform: translateX(-120%);
+  animation: flip-gleam 5.4s ease-in-out infinite;
+}
+.flip-card > * { position: relative; z-index: 2; }
+@media (prefers-reduced-motion: reduce) {
+  .flip-card::after { animation: none; display: none; }
+  .flip-card:hover { transform: none; }
+}
