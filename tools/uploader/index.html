@@ -74,6 +74,7 @@
   .spin { display:inline-block; width:12px; height:12px; border:2px solid rgba(255,255,255,.3); border-top-color:#fff; border-radius:50%; animation:s .8s linear infinite; }
   @keyframes s { to { transform:rotate(360deg); } }
   a { color:#fff; }
+  #pt-preview p { margin:0 0 12px; } #pt-preview hr { border:0; border-top:1px solid rgba(255,255,255,.2); margin:16px 0; } #pt-preview a { text-decoration:underline; }
   .actions { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:22px; }
 </style>
 </head>
@@ -254,11 +255,12 @@ function render() {
       <span class="faint">${live ? "Already live." : site ? "Only uploads what isn't there yet, and saves the details above." : "Makes the MP3s and zips in STEM ZIPS + MP3, then uploads everything hidden."}</span>
     </div>
     <div id="progress"></div>
-    <div class="box" id="dbx"><h3>Patreon download link</h3><p class="faint">Checking Dropbox…</p></div>`;
+    <div class="box" id="dbx"><h3>Patreon download link</h3><p class="faint">Checking Dropbox…</p></div>
+    <div class="box" id="patreon"></div>`;
 
   // wiring
-  $("#f-name")?.addEventListener("input", (e) => (f.name = e.target.value));
-  $("#f-desc").addEventListener("input", (e) => (f.description = e.target.value));
+  $("#f-name")?.addEventListener("input", (e) => { f.name = e.target.value; current.post?.made && renderPatreon(); });
+  $("#f-desc").addEventListener("input", (e) => { f.description = e.target.value; current.post?.made && !current.post.edited && renderPatreon(); });
   $("#f-lite").addEventListener("change", (e) => (f.isLite = e.target.checked));
   // Date and time boxes never redraw the page: that threw the cursor out mid-typing
   onDate("#f-date", (v) => {
@@ -282,6 +284,7 @@ function render() {
   onDate("#g-time", (v) => { current.goTime = v; });
   $("#go").onclick = go;
   renderDropbox();
+  renderPatreon();
   $("#save-sched")?.addEventListener("click", () => schedule(current.schedOn ? goISO() : null));
   $("#go-now")?.addEventListener("click", () => confirm(`Put ${current.release.name} live on the site now?`) && schedule(null, true));
 }
@@ -400,7 +403,7 @@ async function loadDropbox(c) {
     c.dbx.link = r.link || null;
     c.dbx.error = r.error || null;
   }
-  if (c === current) renderDropbox();
+  if (c === current) { renderDropbox(); renderPatreon(); }
 }
 
 function renderDropbox() {
@@ -458,15 +461,7 @@ function renderDropbox() {
     $("#dbx-copy").textContent = "Copied";
     setTimeout(() => $("#dbx-copy") && ($("#dbx-copy").textContent = "Copy"), 1500);
   });
-  $("#dbx-make")?.addEventListener("click", async () => {
-    const c = current;
-    c.dbx.busy = true; c.dbx.error = null; renderDropbox();
-    const r = await fetch(`/api/dropbox/link?dir=${encodeURIComponent(c.release.dir)}&releaseDate=${encodeURIComponent(c.form.releaseDate)}${c.release.isBonus ? `&expiresOn=${encodeURIComponent(c.form.endDate)}` : ""}`, { method: "POST" }).then((r) => r.json()).catch((e) => ({ error: e.message }));
-    c.dbx.busy = false;
-    if (r.link) c.dbx.link = r.link;
-    c.dbx.error = r.error || null;
-    if (c === current) renderDropbox();
-  });
+  $("#dbx-make")?.addEventListener("click", () => makeLink(current));
   $("#dbx-off")?.addEventListener("click", async (e) => {
     e.preventDefault();
     if (!confirm("Disconnect Dropbox from the uploader?")) return;
@@ -474,6 +469,109 @@ function renderDropbox() {
     current.dbx.link = undefined;
     loadDropbox(current);
   });
+}
+
+/** Makes (or fixes) the Dropbox link for a release; shared by the link box and the Patreon post. */
+async function makeLink(c) {
+  c.dbx.busy = true; c.dbx.error = null;
+  if (c === current) { renderDropbox(); renderPatreon(); }
+  const r = await fetch(`/api/dropbox/link?dir=${encodeURIComponent(c.release.dir)}&releaseDate=${encodeURIComponent(c.form.releaseDate)}${c.release.isBonus ? `&expiresOn=${encodeURIComponent(c.form.endDate)}` : ""}`, { method: "POST" }).then((r) => r.json()).catch((e) => ({ error: e.message }));
+  c.dbx.busy = false;
+  if (r.link) c.dbx.link = r.link;
+  c.dbx.error = r.error || null;
+  if (c === current) { renderDropbox(); renderPatreon(); }
+  return c.dbx.link || null;
+}
+
+// ---------- Patreon post ----------
+const SITE = "https://www.soulsampleclub.com/";
+const APP = "https://www.soulsampleclub.com/app";
+const OPENERS = ["Yooooo!", "My people!", "What's good everyone!", "Yo yo yo!", "Big one today!"];
+
+function postTitle(c) {
+  const n = (c.form.name || c.release.name).toUpperCase();
+  return c.release.isBonus ? `(NEW) BONUS PACK | ${n}` : `(NEW) EXCLUSIVE PRODUCER PACK | ${n}`;
+}
+const titleCase = (s) => s.toLowerCase().replace(/(^|[\s(-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+function defaultBody(c) {
+  const n = titleCase(c.form.name || c.release.name);
+  const seed = [...n].reduce((a, ch) => a + ch.charCodeAt(0), 0);
+  const desc = c.form.description.trim();
+  return [OPENERS[seed % OPENERS.length], `${n} is out now.${desc ? " " + desc : ""}`, "Enjoy this one, and send me what you make with it.", "Big love,\nChris"].join("\n\n");
+}
+function expiryLine(c) {
+  return c.release.isBonus && c.form.endDate
+    ? `PLEASE NOTE THAT THIS PACK EXPIRES ON ${fmtDay(c.form.endDate + "T12:00:00Z").toUpperCase()}.`
+    : "PLEASE NOTE THAT THIS PACK EXPIRES IN 3 MONTHS.";
+}
+/** The post as HTML (pastes into Patreon with working links) and as plain text. */
+function postParts(c) {
+  const url = c.dbx.link?.url || "";
+  const body = c.post.body;
+  const html = [
+    `<p><strong>${esc(expiryLine(c))}</strong></p>`,
+    `<p>Download directly ${url ? `<a href="${esc(url)}">here</a>` : "here"} or connect your Patreon to <a href="${SITE}">soulsampleclub.com</a> for a smoother workflow. We also have <a href="${APP}">an app</a> where you can drag and drop straight into your DAW.</p>`,
+    `<hr>`,
+    ...body.split(/\n{2,}/).map((para) => `<p>${esc(para).replace(/\n/g, "<br>")}</p>`),
+  ].join("");
+  const text = [
+    expiryLine(c),
+    `Download directly here${url ? ` (${url})` : ""} or connect your Patreon to soulsampleclub.com for a smoother workflow. We also have an app (${APP}) where you can drag and drop straight into your DAW.`,
+    "———",
+    body,
+  ].join("\n\n");
+  return { html, text };
+}
+
+async function copyRich(btn, html, text) {
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([text], { type: "text/plain" }) })]);
+  } catch {
+    await navigator.clipboard.writeText(text).catch(() => {});
+  }
+  const was = btn.textContent;
+  btn.textContent = "Copied";
+  setTimeout(() => (btn.textContent = was), 1500);
+}
+
+function renderPatreon() {
+  const box = $("#patreon");
+  if (!box || !current) return;
+  const c = current;
+  c.post ??= { made: false, body: null, edited: false };
+  const head = `<h3>Patreon post</h3>`;
+  const connected = c.dbx.status?.connected;
+  if (!c.post.made) {
+    box.innerHTML = `${head}
+      <p class="muted" style="margin-top:0">The title and a short post for Patreon, with the download link already behind "here".${connected === false ? " Dropbox isn't connected, so \"here\" won't be a link yet." : ""}</p>
+      <div class="actions" style="margin-top:6px"><button class="btn" id="pt-make" ${c.dbx.busy ? "disabled" : ""}>${c.dbx.busy ? "Making link…" : "Make Patreon post"}</button>
+      <span class="faint">${connected && !c.dbx.link ? "Makes the Dropbox link first." : ""}</span></div>`;
+    $("#pt-make").onclick = async () => {
+      if (c.dbx.status?.connected && !c.dbx.link) await makeLink(c);
+      c.post.made = true;
+      if (c === current) renderPatreon();
+    };
+    return;
+  }
+  if (!c.post.edited) c.post.body = defaultBody(c);
+  const { html } = postParts(c);
+  box.innerHTML = `${head}
+    <label class="f" style="margin-top:0">Title</label>
+    <div class="row"><input type="text" id="pt-title" value="${esc(postTitle(c))}" readonly style="flex:1;min-width:260px"><button class="ghost" id="pt-copy-title">Copy title</button></div>
+    <label class="f">Your bit (edit if you want)</label>
+    <textarea id="pt-body" style="min-height:150px">${esc(c.post.body)}</textarea>
+    <label class="f">Preview</label>
+    <div id="pt-preview" style="background:#1d1a17;border-radius:14px;padding:16px 20px;line-height:1.6">${html}</div>
+    ${!c.dbx.link ? `<div class="msg warn">No Dropbox link yet, so "here" isn't linked. ${connected ? `<a href="#" id="pt-link">Make the link</a>` : "Connect Dropbox above to add it."}</div>` : ""}
+    <div class="actions" style="margin-top:14px"><button class="btn" id="pt-copy">Copy post</button>
+      <span class="faint">Pastes into Patreon with the links working. Title goes in the title box.</span></div>`;
+  $("#pt-copy-title").onclick = (e) => copyRich(e.target, esc(postTitle(c)), postTitle(c));
+  $("#pt-copy").onclick = (e) => { const p = postParts(c); copyRich(e.target, p.html, p.text); };
+  $("#pt-body").addEventListener("input", (e) => {
+    c.post.body = e.target.value; c.post.edited = true;
+    $("#pt-preview").innerHTML = postParts(c).html;
+  });
+  $("#pt-link")?.addEventListener("click", (e) => { e.preventDefault(); makeLink(c); });
 }
 
 loadList();
