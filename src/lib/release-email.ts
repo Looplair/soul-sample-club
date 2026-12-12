@@ -94,7 +94,7 @@ export function releaseEmailHtml(pack: { id: string; slug?: string | null; name:
 <body style="margin:0;padding:0;background:#000000;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#000000;"><tr><td align="center" style="padding:36px 16px 28px;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
-    <tr><td align="center" style="font-family:Arial,Helvetica,sans-serif;font-size:12px;letter-spacing:4px;color:#8a8a8a;font-weight:bold;padding-bottom:18px;">SOUL SAMPLE CLUB</td></tr>
+    <tr><td align="center" style="padding-bottom:26px;"><a href="${SITE}" target="_blank" style="text-decoration:none;"><img src="${SITE}/email-logo.png" width="240" height="14" alt="SOUL SAMPLE CLUB" style="display:block;width:240px;height:auto;border:0;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:bold;letter-spacing:3px;"></a></td></tr>
     <tr><td align="center" style="font-family:'Arial Black',Arial,Helvetica,sans-serif;font-size:34px;line-height:38px;color:#ffffff;font-weight:900;text-transform:uppercase;padding-bottom:10px;">${name}</td></tr>
     <tr><td align="center" style="padding-bottom:24px;"><span style="display:inline-block;background:#ffffff;color:#000000;font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:bold;letter-spacing:3px;padding:8px 16px;border-radius:999px;">OUT NOW</span></td></tr>
     <tr><td align="center"><a href="${link}" target="_blank" style="text-decoration:none;"><img src="${escHtml(pack.cover_image_url || "")}" width="560" alt="${name}: out now. Tap to listen." style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:14px;"></a></td></tr>
