@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { PackForm } from "@/components/admin/PackForm";
 import { SampleManager } from "@/components/admin/SampleManager";
+import { ReleaseEmailCard } from "@/components/admin/ReleaseEmailCard";
 import type { Pack, Sample } from "@/types/database";
 
 // Force dynamic rendering - no caching
@@ -98,6 +99,10 @@ export default async function EditPackPage({
         <p className="text-body-lg text-snow/60">
           Update pack details and manage samples
         </p>
+      </div>
+
+      <div className="max-w-5xl">
+        <ReleaseEmailCard packId={pack.id} />
       </div>
 
       <div className="max-w-4xl">
