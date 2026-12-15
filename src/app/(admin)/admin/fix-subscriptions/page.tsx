@@ -39,12 +39,10 @@ export default function FixSubscriptionsPage() {
         method: "POST",
       });
 
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.error || "Sync failed");
-      }
-
-      const data = await res.json();
+      // If the server falls over it sends an HTML error page, not JSON: say that plainly
+      const data = await res.json().catch(() => null);
+      if (!data) throw new Error(`The server didn't finish the sync (error ${res.status}). Try again in a minute.`);
+      if (!res.ok) throw new Error(data.message || data.error || "Sync failed");
       setResult(data);
     } catch (err) {
       console.error("Sync error:", err);
