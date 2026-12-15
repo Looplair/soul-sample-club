@@ -110,7 +110,9 @@ export const defaultSubject = (name: string) => `${name} | OUT NOW`;
 // ---------- what's been sent (so nothing goes out twice by accident) ----------
 const LOG_BUCKET = "samples";
 const LOG_PATH = "_admin/release-emails.json";
-export type SentLog = Record<string, { campaignId: string; sendAt: string | null; audiences: string[]; subject: string; at: string; test?: boolean }[]>;
+export type SentLog = Record<string, { campaignId: string; sendAt: string | null; audiences: string[]; subject: string; at: string; test?: boolean; draft?: boolean; auto?: boolean }[]>;
+/** A real send or schedule (not a test, not a Klaviyo draft): these are what stop a second email going out. */
+export const isRealSend = (x: { test?: boolean; draft?: boolean }) => !x.test && !x.draft;
 
 const db = () =>
   createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
@@ -140,8 +142,10 @@ export async function sendReleaseEmail(opts: {
   subject: string;
   sendAt: string | null; // null = now
   test?: boolean; // only "test" audiences: logged, but never blocks the real send
+  draft?: boolean; // build it in Klaviyo but don't send: it waits there as a draft
+  auto?: boolean; // sent by autopilot when the pack went live
 }) {
-  const { pack, audienceIds, subject, sendAt, test } = opts;
+  const { pack, audienceIds, subject, sendAt, test, draft, auto } = opts;
   if (!pack.cover_image_url) throw new Error("This pack has no cover image yet.");
   if (!audienceIds.length) throw new Error("Pick at least one audience.");
 
@@ -208,12 +212,61 @@ export async function sendReleaseEmail(opts: {
   });
   await k(`/templates/${templateId}`, { method: "DELETE" }).catch(() => {});
 
-  // 5. send / schedule
-  await k("/campaign-send-jobs", { method: "POST", body: { data: { type: "campaign-send-job", id: campaignId } } });
+  // 5. send / schedule (a draft stops here and waits in Klaviyo)
+  if (!draft) await k("/campaign-send-jobs", { method: "POST", body: { data: { type: "campaign-send-job", id: campaignId } } });
 
   const log = await readSentLog();
-  (log[pack.id] ||= []).push({ campaignId, sendAt, audiences: audienceIds, subject, at: new Date().toISOString(), ...(test ? { test: true } : {}) });
+  (log[pack.id] ||= []).push({ campaignId, sendAt, audiences: audienceIds, subject, at: new Date().toISOString(), ...(test ? { test: true } : {}), ...(draft ? { draft: true } : {}), ...(auto ? { auto: true } : {}) });
   await writeSentLog(log);
 
-  return { campaignId, sendAt, klaviyo: `https://www.klaviyo.com/campaign/${campaignId}/reports` };
+  return { campaignId, sendAt, klaviyo: draft ? "https://www.klaviyo.com/campaigns" : `https://www.klaviyo.com/campaign/${campaignId}/reports` };
+}
+
+// ---------- settings + autopilot ----------
+// Autopilot (owner, 15 Dec: "the whole thing on autopilot"): when a scheduled pack goes live, the publisher
+// sends its OUT NOW email straight away to the saved audiences, unless one was already sent or scheduled.
+const SETTINGS_PATH = "_admin/release-email-settings.json";
+export interface ReleaseEmailSettings { autopilot: boolean; audienceIds: string[]; updatedAt?: string }
+
+export async function readSettings(): Promise<ReleaseEmailSettings> {
+  const { data: signed } = await db().storage.from(LOG_BUCKET).createSignedUrl(SETTINGS_PATH, 60);
+  if (!signed?.signedUrl) return { autopilot: false, audienceIds: [] };
+  const res = await fetch(`${signed.signedUrl}&fresh=${Date.now()}`, { cache: "no-store" });
+  if (!res.ok) return { autopilot: false, audienceIds: [] };
+  try {
+    const j = JSON.parse(await res.text());
+    return { autopilot: !!j.autopilot, audienceIds: Array.isArray(j.audienceIds) ? j.audienceIds : [], updatedAt: j.updatedAt };
+  } catch {
+    return { autopilot: false, audienceIds: [] };
+  }
+}
+
+export async function writeSettings(next: ReleaseEmailSettings) {
+  const body = new Blob([JSON.stringify({ ...next, updatedAt: new Date().toISOString() }, null, 2)], { type: "application/octet-stream" });
+  const { error } = await db().storage.from(LOG_BUCKET).upload(SETTINGS_PATH, body, { upsert: true, contentType: "application/octet-stream", cacheControl: "0" });
+  if (error) throw new Error(`Couldn't save the email settings: ${error.message}`);
+}
+
+/** Called by the publisher right after packs go live. Never throws: publishing must not fail because of an email. */
+export async function autopilotSend(packIds: string[]): Promise<{ id: string; ok: boolean; note: string }[]> {
+  const out: { id: string; ok: boolean; note: string }[] = [];
+  try {
+    const settings = await readSettings();
+    if (!settings.autopilot || !settings.audienceIds.length || !packIds.length) return out;
+    const log = await readSentLog();
+    for (const id of packIds) {
+      if ((log[id] || []).some(isRealSend)) { out.push({ id, ok: true, note: "already sent or scheduled" }); continue; }
+      const { data: pack } = await db().from("packs").select("id, slug, name, cover_image_url").eq("id", id).maybeSingle();
+      if (!pack?.cover_image_url) { out.push({ id, ok: false, note: "no cover" }); continue; }
+      try {
+        await sendReleaseEmail({ pack, audienceIds: settings.audienceIds, subject: defaultSubject(pack.name), sendAt: null, auto: true });
+        out.push({ id, ok: true, note: "sent" });
+      } catch (e) {
+        out.push({ id, ok: false, note: e instanceof Error ? e.message : String(e) });
+      }
+    }
+  } catch (e) {
+    console.error("[release-email autopilot]", e);
+  }
+  return out;
 }

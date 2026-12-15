@@ -118,6 +118,10 @@ export async function publishDuePacks({ dryRun = false } = {}): Promise<PublishR
     revalidateTag("packs");
     revalidatePath("/");
     revalidatePath("/feed");
+    // Autopilot OUT NOW emails (owner, 15 Dec), after the pages are refreshed so the link works
+    const { autopilotSend } = await import("@/lib/release-email");
+    const emails = await autopilotSend(result.published.map((p) => p.id));
+    if (emails.length) console.log("[publish] release emails:", emails);
   }
   return result;
 }

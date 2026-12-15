@@ -18,6 +18,7 @@ import {
   Megaphone,
   BookOpen,
   UploadCloud,
+  Mail,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DrumIcon } from "@/components/icons/DrumIcon";
@@ -26,6 +27,7 @@ const adminLinks = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
   { href: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard },
   { href: "/admin/packs", label: "Packs", icon: Package },
+  { href: "/admin/emails", label: "Emails", icon: Mail },
   { href: "/admin/drum-vault", label: "Drum Vault", icon: DrumIcon },
   { href: "/admin/users", label: "Users", icon: Users },
   { href: "/admin/notifications", label: "Notifications", icon: Bell },
